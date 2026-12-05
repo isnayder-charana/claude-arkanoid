@@ -51,6 +51,11 @@ function setKey(code, pressed) {
 }
 
 window.addEventListener("keydown", (e) => {
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (!e.repeat) onSpace();
+    return;
+  }
   if (setKey(e.code, true)) e.preventDefault();
 });
 
@@ -63,10 +68,15 @@ canvas.addEventListener("mousemove", (e) => {
   state.input.mouseX = e.clientX - rect.left;
 });
 
+function onSpace() {
+  if (state.status === "serve") launchBall();
+}
+
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+// Pala
 function updatePaddle(dt) {
   const paddle = state.paddle;
   const input = state.input;
@@ -83,8 +93,87 @@ function updatePaddle(dt) {
   paddle.x = clamp(paddle.x, 0, CANVAS_W - PADDLE_W);
 }
 
+// Bola
+function placeBallOnPaddle() {
+  const ball = state.ball;
+  ball.x = state.paddle.x + PADDLE_W / 2 - BALL_SIZE / 2;
+  ball.y = PADDLE_Y - BALL_SIZE;
+  ball.vx = 0;
+  ball.vy = 0;
+}
+
+function launchBall() {
+  // Ángulo 0°: recta hacia arriba.
+  state.ball.vx = 0;
+  state.ball.vy = -BALL_SPEED;
+  state.status = "playing";
+}
+
+function bounceOffWalls() {
+  const ball = state.ball;
+
+  if (ball.x < 0) {
+    ball.x = 0;
+    ball.vx = Math.abs(ball.vx);
+  } else if (ball.x + BALL_SIZE > CANVAS_W) {
+    ball.x = CANVAS_W - BALL_SIZE;
+    ball.vx = -Math.abs(ball.vx);
+  }
+
+  if (ball.y < 0) {
+    ball.y = 0;
+    ball.vy = Math.abs(ball.vy);
+  }
+}
+
+function bounceOffPaddle() {
+  const ball = state.ball;
+  const paddleX = state.paddle.x;
+
+  if (ball.vy <= 0) return; // solo si baja
+
+  const overlaps =
+    ball.x + BALL_SIZE > paddleX &&
+    ball.x < paddleX + PADDLE_W &&
+    ball.y + BALL_SIZE > PADDLE_Y &&
+    ball.y < PADDLE_Y + PADDLE_H;
+  if (!overlaps) return;
+
+  const ballCenter = ball.x + BALL_SIZE / 2;
+  const paddleCenter = paddleX + PADDLE_W / 2;
+  // Se limita a [-1, 1] porque la bola puede tocar la pala con su centro fuera de ella.
+  const offset = clamp((ballCenter - paddleCenter) / (PADDLE_W / 2), -1, 1);
+  const angle = offset * MAX_BOUNCE_ANGLE;
+
+  ball.vx = BALL_SPEED * Math.sin(angle);
+  ball.vy = -BALL_SPEED * Math.cos(angle); // siempre hacia arriba
+  ball.y = PADDLE_Y - BALL_SIZE;
+}
+
+function updateBall(dt) {
+  if (state.status === "serve") {
+    placeBallOnPaddle();
+    return;
+  }
+  if (state.status !== "playing") return;
+
+  const ball = state.ball;
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+
+  bounceOffWalls();
+  bounceOffPaddle();
+
+  // Bola perdida por abajo: vuelve al servicio (las vidas llegan en el paso 5).
+  if (ball.y > CANVAS_H) {
+    state.status = "serve";
+    placeBallOnPaddle();
+  }
+}
+
 function update(dt) {
   updatePaddle(dt);
+  updateBall(dt);
 }
 
 function render() {
@@ -92,6 +181,7 @@ function render() {
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
   drawSprite(ctx, "paddle", state.paddle.x, PADDLE_Y, PADDLE_W, PADDLE_H);
+  drawSprite(ctx, "ball", state.ball.x, state.ball.y, BALL_SIZE, BALL_SIZE);
 }
 
 function loop(now) {
