@@ -39,11 +39,59 @@ const ctx = canvas.getContext("2d");
 
 let lastTime = null;
 
-function update(dt) {}
+// Entrada
+const LEFT_KEYS = ["ArrowLeft", "KeyA"];
+const RIGHT_KEYS = ["ArrowRight", "KeyD"];
+
+function setKey(code, pressed) {
+  if (LEFT_KEYS.includes(code)) state.input.left = pressed;
+  else if (RIGHT_KEYS.includes(code)) state.input.right = pressed;
+  else return false;
+  return true;
+}
+
+window.addEventListener("keydown", (e) => {
+  if (setKey(e.code, true)) e.preventDefault();
+});
+
+window.addEventListener("keyup", (e) => {
+  if (setKey(e.code, false)) e.preventDefault();
+});
+
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  state.input.mouseX = e.clientX - rect.left;
+});
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function updatePaddle(dt) {
+  const paddle = state.paddle;
+  const input = state.input;
+
+  // El ratón centra la pala en su X; se consume para que el teclado siga funcionando.
+  if (input.mouseX !== null) {
+    paddle.x = input.mouseX - PADDLE_W / 2;
+    input.mouseX = null;
+  }
+
+  const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  paddle.x += dir * PADDLE_SPEED * dt;
+
+  paddle.x = clamp(paddle.x, 0, CANVAS_W - PADDLE_W);
+}
+
+function update(dt) {
+  updatePaddle(dt);
+}
 
 function render() {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  drawSprite(ctx, "paddle", state.paddle.x, PADDLE_Y, PADDLE_W, PADDLE_H);
 }
 
 function loop(now) {
