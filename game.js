@@ -150,6 +150,50 @@ function bounceOffPaddle() {
   ball.y = PADDLE_Y - BALL_SIZE;
 }
 
+// Ladrillos
+function createBricks() {
+  const bricks = [];
+  for (let row = 0; row < BRICK_ROWS; row++) {
+    for (let col = 0; col < BRICK_COLS; col++) {
+      bricks.push({
+        x: BRICK_OFFSET_X + col * BRICK_W,
+        y: BRICK_OFFSET_Y + row * BRICK_H,
+        color: ROW_COLORS[row],
+        alive: true,
+      });
+    }
+  }
+  return bricks;
+}
+
+// Como máximo un ladrillo por frame (AABB).
+function hitBrick() {
+  const ball = state.ball;
+
+  for (const brick of state.bricks) {
+    if (!brick.alive) continue;
+
+    const overlapX =
+      Math.min(ball.x + BALL_SIZE, brick.x + BRICK_W) - Math.max(ball.x, brick.x);
+    const overlapY =
+      Math.min(ball.y + BALL_SIZE, brick.y + BRICK_H) - Math.max(ball.y, brick.y);
+    if (overlapX <= 0 || overlapY <= 0) continue;
+
+    // Rebote en el eje de menor solapamiento; se saca la bola del ladrillo.
+    if (overlapX < overlapY) {
+      ball.vx = -ball.vx;
+      ball.x += ball.x < brick.x ? -overlapX : overlapX;
+    } else {
+      ball.vy = -ball.vy;
+      ball.y += ball.y < brick.y ? -overlapY : overlapY;
+    }
+
+    brick.alive = false;
+    state.score += BRICK_POINTS;
+    return;
+  }
+}
+
 function updateBall(dt) {
   if (state.status === "serve") {
     placeBallOnPaddle();
@@ -162,6 +206,7 @@ function updateBall(dt) {
   ball.y += ball.vy * dt;
 
   bounceOffWalls();
+  hitBrick();
   bounceOffPaddle();
 
   // Bola perdida por abajo: vuelve al servicio (las vidas llegan en el paso 5).
@@ -180,6 +225,12 @@ function render() {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
+  for (const brick of state.bricks) {
+    if (brick.alive) {
+      drawSprite(ctx, "block_" + brick.color, brick.x, brick.y, BRICK_W, BRICK_H);
+    }
+  }
+
   drawSprite(ctx, "paddle", state.paddle.x, PADDLE_Y, PADDLE_W, PADDLE_H);
   drawSprite(ctx, "ball", state.ball.x, state.ball.y, BALL_SIZE, BALL_SIZE);
 }
@@ -194,6 +245,8 @@ function loop(now) {
 
   requestAnimationFrame(loop);
 }
+
+state.bricks = createBricks();
 
 loadSpritesheet(() => {
   requestAnimationFrame(loop);
