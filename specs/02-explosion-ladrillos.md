@@ -1,6 +1,6 @@
 # SPEC 02 — Animación de explosión al romper ladrillos
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-08
 > **Objetivo:** Al romper un ladrillo se reproduce en su hueco la animación de explosión de 4 frames de su color, en 150 ms en total.
