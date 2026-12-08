@@ -70,6 +70,15 @@ canvas.addEventListener("mousemove", (e) => {
 
 function onSpace() {
   if (state.status === "serve") launchBall();
+  else if (state.status === "gameover" || state.status === "win") resetGame();
+}
+
+function resetGame() {
+  state.score = 0;
+  state.lives = START_LIVES;
+  state.bricks = createBricks();
+  state.status = "serve";
+  placeBallOnPaddle();
 }
 
 function clamp(value, min, max) {
@@ -207,12 +216,21 @@ function updateBall(dt) {
 
   bounceOffWalls();
   hitBrick();
+  if (state.bricks.every((brick) => !brick.alive)) {
+    state.status = "win";
+    return;
+  }
   bounceOffPaddle();
 
-  // Bola perdida por abajo: vuelve al servicio (las vidas llegan en el paso 5).
+  // Bola perdida por abajo: resta una vida.
   if (ball.y > CANVAS_H) {
-    state.status = "serve";
-    placeBallOnPaddle();
+    state.lives -= 1;
+    if (state.lives <= 0) {
+      state.status = "gameover";
+    } else {
+      state.status = "serve";
+      placeBallOnPaddle();
+    }
   }
 }
 
@@ -232,7 +250,40 @@ function render() {
   }
 
   drawSprite(ctx, "paddle", state.paddle.x, PADDLE_Y, PADDLE_W, PADDLE_H);
-  drawSprite(ctx, "ball", state.ball.x, state.ball.y, BALL_SIZE, BALL_SIZE);
+  if (state.status === "serve" || state.status === "playing") {
+    drawSprite(ctx, "ball", state.ball.x, state.ball.y, BALL_SIZE, BALL_SIZE);
+  }
+
+  renderHud();
+
+  if (state.status === "gameover") renderMessage("Game Over — Pulsa Espacio");
+  else if (state.status === "win") renderMessage("¡Victoria! — Pulsa Espacio");
+}
+
+function renderHud() {
+  ctx.fillStyle = "#fff";
+  ctx.font = "20px sans-serif";
+  ctx.textBaseline = "middle";
+
+  ctx.textAlign = "left";
+  ctx.fillText("Score: " + state.score, 16, 30);
+
+  // Vidas: una bola por vida, alineadas a la derecha.
+  const LIFE_ICON = 16;
+  const LIFE_GAP = 6;
+  const iconsW = state.lives * LIFE_ICON + Math.max(0, state.lives - 1) * LIFE_GAP;
+  const iconsX = CANVAS_W - 16 - iconsW;
+  for (let i = 0; i < state.lives; i++) {
+    drawSprite(ctx, "ball", iconsX + i * (LIFE_ICON + LIFE_GAP), 30 - LIFE_ICON / 2, LIFE_ICON, LIFE_ICON);
+  }
+}
+
+function renderMessage(text) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 36px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, CANVAS_W / 2, CANVAS_H / 2);
 }
 
 function loop(now) {

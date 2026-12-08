@@ -99,25 +99,25 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] Servida con `python -m http.server 8000`, `http://localhost:8000/` carga sin errores en la consola.
-- [ ] El canvas mide 800x600 px y no se escala.
-- [ ] Flechas izquierda/derecha y `A`/`D` mueven la pala.
-- [ ] Mover el ratón sobre el canvas centra la pala en el cursor.
-- [ ] La pala nunca sale de los bordes del canvas.
-- [ ] Antes de lanzar, la bola está sobre la pala y la sigue.
-- [ ] `Espacio` lanza la bola hacia arriba.
-- [ ] La bola rebota en las paredes izquierda, derecha y superior.
-- [ ] Golpear la bola con el extremo de la pala la desvía más que golpearla con el centro.
-- [ ] La velocidad de la bola no cambia durante la partida.
-- [ ] Al empezar hay 72 ladrillos en 6 filas de colores: red, yellow, cyan, magenta, hotpink, green (de arriba abajo).
-- [ ] Un golpe hace desaparecer el ladrillo en el mismo frame y suma exactamente 10 puntos.
-- [ ] Puntos y vidas se ven en el canvas durante la partida.
-- [ ] Perder la bola resta 1 vida y vuelve a colocar la bola sobre la pala.
-- [ ] Con 0 vidas aparece `Game Over — Pulsa Espacio`.
-- [ ] Al romper el último ladrillo aparece `¡Victoria! — Pulsa Espacio`.
-- [ ] `Espacio` en Game Over o Victoria reinicia con 0 puntos, 3 vidas y 72 ladrillos.
-- [ ] El juego no reproduce ningún sonido ni animación de explosión.
-- [ ] El repo no añade dependencias, `package.json` ni paso de build.
+- [x] Servida con `python -m http.server 8000`, `http://localhost:8000/` carga sin errores en la consola.
+- [x] El canvas mide 800x600 px y no se escala.
+- [x] Flechas izquierda/derecha y `A`/`D` mueven la pala.
+- [x] Mover el ratón sobre el canvas centra la pala en el cursor.
+- [x] La pala nunca sale de los bordes del canvas.
+- [x] Antes de lanzar, la bola está sobre la pala y la sigue.
+- [x] `Espacio` lanza la bola hacia arriba.
+- [x] La bola rebota en las paredes izquierda, derecha y superior.
+- [x] Golpear la bola con el extremo de la pala la desvía más que golpearla con el centro.
+- [x] La velocidad de la bola no cambia durante la partida.
+- [x] Al empezar hay 72 ladrillos en 6 filas de colores: red, yellow, cyan, magenta, hotpink, green (de arriba abajo).
+- [x] Un golpe hace desaparecer el ladrillo en el mismo frame y suma exactamente 10 puntos.
+- [x] Puntos y vidas se ven en el canvas durante la partida.
+- [x] Perder la bola resta 1 vida y vuelve a colocar la bola sobre la pala.
+- [x] Con 0 vidas aparece `Game Over — Pulsa Espacio`.
+- [x] Al romper el último ladrillo aparece `¡Victoria! — Pulsa Espacio`.
+- [x] `Espacio` en Game Over o Victoria reinicia con 0 puntos, 3 vidas y 72 ladrillos.
+- [x] El juego no reproduce ningún sonido ni animación de explosión.
+- [x] El repo no añade dependencias, `package.json` ni paso de build.
 
 ---
 
