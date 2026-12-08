@@ -1,6 +1,6 @@
 # SPEC 02 — Animación de explosión al romper ladrillos
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-08
 > **Objetivo:** Al romper un ladrillo se reproduce en su hueco la animación de explosión de 4 frames de su color, en 150 ms en total.
@@ -66,18 +66,18 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] Servida con `python -m http.server 8000`, `http://localhost:8000/` carga sin errores en la consola.
-- [ ] Al romper un ladrillo se ve en su hueco la explosión del mismo color.
-- [ ] Cada frame de la explosión se dibuja con `drawFrame` y un elemento de `EXPLOSION_FRAMES[color]`. No se usan otras imágenes ni dibujo procedural.
-- [ ] La explosión ocupa 64x24 px, alineada con el ladrillo roto.
-- [ ] La explosión recorre los 4 frames y desaparece unos 150 ms después del golpe.
-- [ ] La bola atraviesa el hueco de un ladrillo que está explotando sin rebotar.
-- [ ] Un golpe sigue sumando exactamente 10 puntos, en el mismo frame del impacto.
-- [ ] Romper dos ladrillos seguidos muestra dos explosiones a la vez.
-- [ ] Al romper el último ladrillo aparece `¡Victoria! — Pulsa Espacio` en el mismo frame y la explosión termina de animarse.
-- [ ] Tras `Espacio` en Game Over o Victoria, `state.explosions` está vacío.
-- [ ] El juego no reproduce ningún sonido.
-- [ ] El repo no añade dependencias, `package.json` ni paso de build.
+- [x] Servida con `python -m http.server 8000`, `http://localhost:8000/` carga sin errores en la consola.
+- [x] Al romper un ladrillo se ve en su hueco la explosión del mismo color.
+- [x] Cada frame de la explosión se dibuja con `drawFrame` y un elemento de `EXPLOSION_FRAMES[color]`. No se usan otras imágenes ni dibujo procedural.
+- [x] La explosión ocupa 64x24 px, alineada con el ladrillo roto.
+- [x] La explosión recorre los 4 frames y desaparece unos 150 ms después del golpe.
+- [x] La bola atraviesa el hueco de un ladrillo que está explotando sin rebotar.
+- [x] Un golpe sigue sumando exactamente 10 puntos, en el mismo frame del impacto.
+- [x] Romper dos ladrillos seguidos muestra dos explosiones a la vez.
+- [x] Al romper el último ladrillo aparece `¡Victoria! — Pulsa Espacio` en el mismo frame y la explosión termina de animarse.
+- [x] Tras `Espacio` en Game Over o Victoria, `state.explosions` está vacío.
+- [x] El juego no reproduce ningún sonido.
+- [x] El repo no añade dependencias, `package.json` ni paso de build.
 
 ---
 

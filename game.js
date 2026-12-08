@@ -31,6 +31,7 @@ const state = {
   paddle: { x: (CANVAS_W - PADDLE_W) / 2 }, // y fijo = PADDLE_Y
   ball: { x: 0, y: 0, vx: 0, vy: 0 }, // x, y = esquina superior izquierda
   bricks: [],
+  explosions: [], // { x, y, color, elapsed } — elapsed en ms
   input: { left: false, right: false, mouseX: null },
 };
 
@@ -77,6 +78,7 @@ function resetGame() {
   state.score = 0;
   state.lives = START_LIVES;
   state.bricks = createBricks();
+  state.explosions = [];
   state.status = "serve";
   placeBallOnPaddle();
 }
@@ -198,6 +200,7 @@ function hitBrick() {
     }
 
     brick.alive = false;
+    state.explosions.push({ x: brick.x, y: brick.y, color: brick.color, elapsed: 0 });
     state.score += BRICK_POINTS;
     return;
   }
@@ -234,9 +237,16 @@ function updateBall(dt) {
   }
 }
 
+// Explosiones: solo visuales; se animan en cualquier estado.
+function updateExplosions(dt) {
+  for (const e of state.explosions) e.elapsed += dt * 1000;
+  state.explosions = state.explosions.filter((e) => e.elapsed < EXPLOSION_DURATION);
+}
+
 function update(dt) {
   updatePaddle(dt);
   updateBall(dt);
+  updateExplosions(dt);
 }
 
 function render() {
@@ -247,6 +257,11 @@ function render() {
     if (brick.alive) {
       drawSprite(ctx, "block_" + brick.color, brick.x, brick.y, BRICK_W, BRICK_H);
     }
+  }
+
+  for (const e of state.explosions) {
+    const frame = Math.min(Math.floor(e.elapsed / (EXPLOSION_DURATION / 4)), 3);
+    drawFrame(ctx, EXPLOSION_FRAMES[e.color][frame], e.x, e.y, BRICK_W, BRICK_H);
   }
 
   drawSprite(ctx, "paddle", state.paddle.x, PADDLE_Y, PADDLE_W, PADDLE_H);
