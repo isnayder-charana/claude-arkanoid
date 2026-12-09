@@ -21,11 +21,6 @@ const ROW_COLORS = ["red", "yellow", "cyan", "magenta", "hotpink", "green"];
 const BRICK_POINTS = 10;
 const START_LIVES = 3;
 
-const MAX_LEVEL = 10;
-const LEVEL_SPEED_STEP = 0.1; // +10% de BALL_SPEED por nivel
-const BRICK_SPEED_STEP = 1; // px/s por ladrillo roto, multiplicado por el nivel
-const MAX_BALL_SPEED = 900; // px/s; con MAX_DT avanza <= 30 px/frame (< pala + bola)
-
 const MAX_DT = 1 / 30; // evita saltos grandes con la pestaña en segundo plano
 
 // Sonidos: rutas relativas a index.html
@@ -111,16 +106,6 @@ function playSound(name) {
   sound.play().catch((err) => console.warn("No se pudo reproducir '" + name + "':", err));
 }
 
-// Carga el nivel siguiente; vidas y puntos se conservan.
-function nextLevel() {
-  state.level += 1;
-  state.ball.speed = levelBaseSpeed();
-  state.bricks = createBricks();
-  state.explosions = [];
-  state.status = "serve";
-  placeBallOnPaddle();
-}
-
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
@@ -143,11 +128,6 @@ function updatePaddle(dt) {
 }
 
 // Bola
-// Velocidad base de la bola en el nivel actual, en px/s.
-function levelBaseSpeed() {
-  return BALL_SPEED * (1 + LEVEL_SPEED_STEP * (state.level - 1));
-}
-
 // No toca ball.speed: se llama en cada frame de 'serve'.
 function placeBallOnPaddle() {
   const ball = state.ball;
@@ -254,16 +234,6 @@ function hitBrick() {
     accelerateBall();
     return;
   }
-}
-
-// Sube la velocidad tras romper un ladrillo; reescala (vx, vy) sin cambiar la dirección.
-function accelerateBall() {
-  const ball = state.ball;
-  const newSpeed = Math.min(ball.speed + BRICK_SPEED_STEP * state.level, MAX_BALL_SPEED);
-  const scale = newSpeed / ball.speed;
-  ball.vx *= scale;
-  ball.vy *= scale;
-  ball.speed = newSpeed;
 }
 
 function updateBall(dt) {

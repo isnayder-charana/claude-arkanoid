@@ -30,7 +30,8 @@
   - Al romper el último ladrillo del nivel 10: estado `win` con el texto `¡Victoria! Puntos: N — Pulsa Espacio`.
   - Game Over y Victoria reinician en el nivel 1 con 0 puntos y 3 vidas.
   - El HUD muestra `Nivel N/10` centrado arriba.
-- Todo el código nuevo va en `game.js`.
+- La lógica de niveles y velocidad va en un archivo nuevo `levels.js`: `MAX_LEVEL`, `LEVEL_SPEED_STEP`, `BRICK_SPEED_STEP`, `MAX_BALL_SPEED`, `levelBaseSpeed()`, `accelerateBall()` y `nextLevel()`. Es un script clásico (sin ES modules) cargado en `index.html` entre `assets/spritesheet.js` y `game.js`.
+- El resto del código nuevo (sonidos, silencio, HUD, mensajes, estado `levelclear` en `updateBall()`) va en `game.js`. La física de la bola sigue en `game.js`.
 
 **Fuera de alcance (para specs futuras):**
 
@@ -48,11 +49,13 @@
 ## Modelo de datos
 
 ```js
-// Constantes nuevas (game.js)
+// Constantes nuevas (levels.js)
 const MAX_LEVEL = 10;
 const LEVEL_SPEED_STEP = 0.1; // +10% de BALL_SPEED por nivel
 const BRICK_SPEED_STEP = 1; // px/s por ladrillo roto, multiplicado por el nivel
 const MAX_BALL_SPEED = 900; // px/s
+
+// Constantes nuevas (game.js)
 const MUTE_KEY = "KeyM";
 
 const SOUNDS = {
@@ -69,7 +72,7 @@ const state = {
   // ...resto de campos de SPEC 01 y SPEC 02 sin cambios
 };
 
-// Velocidad base de la bola en el nivel actual, en px/s
+// Velocidad base de la bola en el nivel actual, en px/s (levels.js)
 function levelBaseSpeed() {
   return BALL_SPEED * (1 + LEVEL_SPEED_STEP * (state.level - 1));
 }
@@ -98,6 +101,7 @@ Convenciones:
 3. **Nivel y velocidad base.** Añadir `MAX_LEVEL`, `LEVEL_SPEED_STEP`, `state.level`, `state.ball.speed` y `levelBaseSpeed()`. Sustituir `BALL_SPEED` por `state.ball.speed` en `launchBall()` y `bounceOffPaddle()`. `resetGame()` pone `level = 1` y `ball.speed = levelBaseSpeed()`; perder una vida también restablece `ball.speed`. `renderHud()` dibuja `Nivel N/10` centrado arriba. Prueba manual: en consola, `state.level = 5; state.ball.speed = levelBaseSpeed()` y lanzar: va más rápida y el HUD dice `Nivel 5/10`.
 4. **Aceleración por ladrillo.** Añadir `BRICK_SPEED_STEP` y `MAX_BALL_SPEED`. En `hitBrick()`, tras romper el ladrillo, subir `ball.speed` con el tope y reescalar `vx`, `vy`. Prueba manual: en consola, `state.ball.speed` sube 1 por ladrillo en el nivel 1, y vuelve a 360 al perder una vida.
 5. **Transición entre niveles y final.** En `updateBall()`, sin ladrillos vivos: `levelclear` si `level < MAX_LEVEL`, si no `win`. Crear `nextLevel()`: `level += 1`, `ball.speed = levelBaseSpeed()`, ladrillos nuevos, `explosions` vacío, `status = 'serve'`, bola sobre la pala; vidas y puntos intactos. `onSpace()` llama a `nextLevel()` en `levelclear`. `render()` muestra `Nivel N superado — Pulsa Espacio` en `levelclear` y `¡Victoria! Puntos: N — Pulsa Espacio` en `win`. Prueba manual: romper todos los ladrillos del nivel 1 muestra el mensaje y `Espacio` empieza el nivel 2.
+6. **Mover la lógica de niveles a `levels.js`.** Crear `levels.js` con `MAX_LEVEL`, `LEVEL_SPEED_STEP`, `BRICK_SPEED_STEP`, `MAX_BALL_SPEED`, `levelBaseSpeed()`, `accelerateBall()` y `nextLevel()`, quitándolos de `game.js` sin cambiar su comportamiento. Añadir `<script src="levels.js"></script>` en `index.html` entre `assets/spritesheet.js` y `game.js`. Prueba manual: el juego se comporta igual que tras el paso 5 y la consola no muestra errores.
 
 ---
 
@@ -126,6 +130,8 @@ Convenciones:
 - [x] Romper el último ladrillo del nivel 10 muestra `¡Victoria! Puntos: N — Pulsa Espacio` con la puntuación real.
 - [x] `Espacio` en Game Over o Victoria reinicia en el nivel 1 con 0 puntos, 3 vidas y 72 ladrillos.
 - [x] El sonido silenciado se mantiene tras reiniciar la partida.
+- [ ] `levels.js` contiene `MAX_LEVEL`, `LEVEL_SPEED_STEP`, `BRICK_SPEED_STEP`, `MAX_BALL_SPEED`, `levelBaseSpeed()`, `accelerateBall()` y `nextLevel()`, y `game.js` no los define.
+- [ ] `index.html` carga `assets/spritesheet.js`, `levels.js` y `game.js` en ese orden.
 - [x] El repo no añade dependencias, `package.json` ni paso de build.
 
 ---
@@ -164,6 +170,10 @@ Convenciones:
 - **Sí:** `Nivel N/10` centrado arriba y `Mute` bajo el score. No choca con el score ni con las vidas.
 - **Sí:** mensaje final `¡Victoria! Puntos: N — Pulsa Espacio`. Muestra el resultado de la partida completa.
 - **Sí:** `nextLevel()` vacía `state.explosions`, igual que `resetGame()`.
+- **Sí:** lógica de niveles y velocidad en `levels.js`. Pedido por el usuario tras implementar los pasos 1–5, para separar la progresión del bucle de juego.
+- **No:** mover también la física de la bola (rebotes, `updateBall()`) ni crear `ball.js`. El archivo se llama `levels.js` y solo contiene la progresión.
+- **Sí:** script clásico con globales, cargado antes de `game.js`. Mismo patrón que `spritesheet.js`; las funciones usan `state`, `createBricks()` y `placeBallOnPaddle()` de `game.js` solo al ejecutarse, no al cargar.
+- **Nota:** queda sustituida la decisión de SPEC 01 "No: varios scripts" para la lógica de niveles.
 - **Nota:** quedan sustituidos el criterio de SPEC 01 "la velocidad de la bola no cambia durante la partida" (ahora: sube con el nivel y con cada ladrillo roto) y el de SPEC 02 "el juego no reproduce ningún sonido".
 
 ---
