@@ -1,6 +1,6 @@
 # SPEC 03 — Sonidos, 10 niveles y bola que acelera
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02
 > **Fecha:** 2026-12-09
 > **Objetivo:** El juego reproduce sonidos al rebotar la bola y al romper ladrillos, y se juega en 10 niveles en los que la bola acelera con cada nivel y con cada ladrillo roto.
@@ -103,30 +103,30 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] Servida con `python -m http.server 8000`, `http://localhost:8000/` carga sin errores en la consola.
-- [ ] La bola suena con `ball-bounce.mp3` al rebotar en la pala.
-- [ ] La bola suena con `ball-bounce.mp3` al rebotar en las paredes izquierda, derecha y superior.
-- [ ] Romper un ladrillo suena con `break-sound.mp3` y no con `ball-bounce.mp3`.
-- [ ] Dos rebotes muy seguidos se oyen los dos; el segundo no corta al primero.
-- [ ] Perder la bola por abajo no reproduce ningún sonido.
-- [ ] Si un mp3 no carga, aparece un `console.warn` y el juego sigue jugable.
-- [ ] `M` silencia todos los sonidos y el HUD muestra `Mute`.
-- [ ] Una segunda `M` reactiva los sonidos y `Mute` desaparece.
-- [ ] `M` funciona en `serve`, `playing`, `levelclear`, `gameover` y `win`.
-- [ ] Al empezar, el HUD muestra `Nivel 1/10` centrado arriba y la bola va a 360 px/s.
-- [ ] Al empezar el nivel N, la bola va a `360 × (1 + 0,1 × (N − 1))` px/s (nivel 10 = 684 px/s).
-- [ ] Cada ladrillo roto en el nivel N sube `state.ball.speed` exactamente N px/s.
-- [ ] Al romper un ladrillo, la dirección de la bola es la misma que daría el rebote sin aceleración; solo cambia el módulo.
-- [ ] `state.ball.speed` nunca supera 900.
-- [ ] Rebotar en paredes y pala no cambia `state.ball.speed`.
-- [ ] Tras perder una vida, el siguiente saque va a la velocidad base del nivel.
-- [ ] Romper el último ladrillo de los niveles 1 a 9 muestra `Nivel N superado — Pulsa Espacio`.
-- [ ] `Espacio` en `levelclear` carga 72 ladrillos nuevos, la bola sobre la pala y el HUD con el nivel siguiente.
-- [ ] Puntos y vidas son los mismos antes y después de pasar de nivel.
-- [ ] Romper el último ladrillo del nivel 10 muestra `¡Victoria! Puntos: N — Pulsa Espacio` con la puntuación real.
-- [ ] `Espacio` en Game Over o Victoria reinicia en el nivel 1 con 0 puntos, 3 vidas y 72 ladrillos.
-- [ ] El sonido silenciado se mantiene tras reiniciar la partida.
-- [ ] El repo no añade dependencias, `package.json` ni paso de build.
+- [x] Servida con `python -m http.server 8000`, `http://localhost:8000/` carga sin errores en la consola.
+- [x] La bola suena con `ball-bounce.mp3` al rebotar en la pala.
+- [x] La bola suena con `ball-bounce.mp3` al rebotar en las paredes izquierda, derecha y superior.
+- [x] Romper un ladrillo suena con `break-sound.mp3` y no con `ball-bounce.mp3`.
+- [x] Dos rebotes muy seguidos se oyen los dos; el segundo no corta al primero.
+- [x] Perder la bola por abajo no reproduce ningún sonido.
+- [x] Si un mp3 no carga, aparece un `console.warn` y el juego sigue jugable.
+- [x] `M` silencia todos los sonidos y el HUD muestra `Mute`.
+- [x] Una segunda `M` reactiva los sonidos y `Mute` desaparece.
+- [x] `M` funciona en `serve`, `playing`, `levelclear`, `gameover` y `win`.
+- [x] Al empezar, el HUD muestra `Nivel 1/10` centrado arriba y la bola va a 360 px/s.
+- [x] Al empezar el nivel N, la bola va a `360 × (1 + 0,1 × (N − 1))` px/s (nivel 10 = 684 px/s).
+- [x] Cada ladrillo roto en el nivel N sube `state.ball.speed` exactamente N px/s.
+- [x] Al romper un ladrillo, la dirección de la bola es la misma que daría el rebote sin aceleración; solo cambia el módulo.
+- [x] `state.ball.speed` nunca supera 900.
+- [x] Rebotar en paredes y pala no cambia `state.ball.speed`.
+- [x] Tras perder una vida, el siguiente saque va a la velocidad base del nivel.
+- [x] Romper el último ladrillo de los niveles 1 a 9 muestra `Nivel N superado — Pulsa Espacio`.
+- [x] `Espacio` en `levelclear` carga 72 ladrillos nuevos, la bola sobre la pala y el HUD con el nivel siguiente.
+- [x] Puntos y vidas son los mismos antes y después de pasar de nivel.
+- [x] Romper el último ladrillo del nivel 10 muestra `¡Victoria! Puntos: N — Pulsa Espacio` con la puntuación real.
+- [x] `Espacio` en Game Over o Victoria reinicia en el nivel 1 con 0 puntos, 3 vidas y 72 ladrillos.
+- [x] El sonido silenciado se mantiene tras reiniciar la partida.
+- [x] El repo no añade dependencias, `package.json` ni paso de build.
 
 ---
 

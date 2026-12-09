@@ -8,7 +8,7 @@ const PADDLE_Y = 560; // borde superior de la pala
 const PADDLE_SPEED = 480; // px/s con teclado
 
 const BALL_SIZE = 16; // sprite 'ball' a tamaño nativo
-const BALL_SPEED = 360; // px/s, constante
+const BALL_SPEED = 360; // px/s, velocidad base del nivel 1
 const MAX_BOUNCE_ANGLE = Math.PI / 3; // 60° respecto a la vertical
 
 const BRICK_ROWS = 6;
@@ -21,15 +21,29 @@ const ROW_COLORS = ["red", "yellow", "cyan", "magenta", "hotpink", "green"];
 const BRICK_POINTS = 10;
 const START_LIVES = 3;
 
+const MAX_LEVEL = 10;
+const LEVEL_SPEED_STEP = 0.1; // +10% de BALL_SPEED por nivel
+const BRICK_SPEED_STEP = 1; // px/s por ladrillo roto, multiplicado por el nivel
+const MAX_BALL_SPEED = 900; // px/s; con MAX_DT avanza <= 30 px/frame (< pala + bola)
+
 const MAX_DT = 1 / 30; // evita saltos grandes con la pestaña en segundo plano
+
+// Sonidos: rutas relativas a index.html
+const MUTE_KEY = "KeyM";
+const SOUNDS = {
+  bounce: new Audio("assets/sounds/ball-bounce.mp3"),
+  break: new Audio("assets/sounds/break-sound.mp3"),
+};
 
 // Estado de la partida
 const state = {
-  status: "serve", // 'serve' | 'playing' | 'gameover' | 'win'
+  status: "serve", // 'serve' | 'playing' | 'levelclear' | 'gameover' | 'win'
   score: 0,
   lives: START_LIVES,
+  level: 1, // 1..MAX_LEVEL
+  muted: false, // no se guarda entre sesiones
   paddle: { x: (CANVAS_W - PADDLE_W) / 2 }, // y fijo = PADDLE_Y
-  ball: { x: 0, y: 0, vx: 0, vy: 0 }, // x, y = esquina superior izquierda
+  ball: { x: 0, y: 0, vx: 0, vy: 0, speed: BALL_SPEED }, // x, y = esquina superior izquierda; speed en px/s
   bricks: [],
   explosions: [], // { x, y, color, elapsed } — elapsed en ms
   input: { left: false, right: false, mouseX: null },
@@ -57,6 +71,10 @@ window.addEventListener("keydown", (e) => {
     if (!e.repeat) onSpace();
     return;
   }
+  if (e.code === MUTE_KEY) {
+    if (!e.repeat) state.muted = !state.muted;
+    return;
+  }
   if (setKey(e.code, true)) e.preventDefault();
 });
 
@@ -71,12 +89,32 @@ canvas.addEventListener("mousemove", (e) => {
 
 function onSpace() {
   if (state.status === "serve") launchBall();
+  else if (state.status === "levelclear") nextLevel();
   else if (state.status === "gameover" || state.status === "win") resetGame();
 }
 
 function resetGame() {
   state.score = 0;
   state.lives = START_LIVES;
+  state.level = 1;
+  state.ball.speed = levelBaseSpeed();
+  state.bricks = createBricks();
+  state.explosions = [];
+  state.status = "serve";
+  placeBallOnPaddle();
+}
+
+// Cada evento usa una copia nueva para que los sonidos se solapen sin cortarse.
+function playSound(name) {
+  if (state.muted) return;
+  const sound = SOUNDS[name].cloneNode();
+  sound.play().catch((err) => console.warn("No se pudo reproducir '" + name + "':", err));
+}
+
+// Carga el nivel siguiente; vidas y puntos se conservan.
+function nextLevel() {
+  state.level += 1;
+  state.ball.speed = levelBaseSpeed();
   state.bricks = createBricks();
   state.explosions = [];
   state.status = "serve";
@@ -105,6 +143,12 @@ function updatePaddle(dt) {
 }
 
 // Bola
+// Velocidad base de la bola en el nivel actual, en px/s.
+function levelBaseSpeed() {
+  return BALL_SPEED * (1 + LEVEL_SPEED_STEP * (state.level - 1));
+}
+
+// No toca ball.speed: se llama en cada frame de 'serve'.
 function placeBallOnPaddle() {
   const ball = state.ball;
   ball.x = state.paddle.x + PADDLE_W / 2 - BALL_SIZE / 2;
@@ -116,7 +160,7 @@ function placeBallOnPaddle() {
 function launchBall() {
   // Ángulo 0°: recta hacia arriba.
   state.ball.vx = 0;
-  state.ball.vy = -BALL_SPEED;
+  state.ball.vy = -state.ball.speed;
   state.status = "playing";
 }
 
@@ -126,14 +170,17 @@ function bounceOffWalls() {
   if (ball.x < 0) {
     ball.x = 0;
     ball.vx = Math.abs(ball.vx);
+    playSound("bounce");
   } else if (ball.x + BALL_SIZE > CANVAS_W) {
     ball.x = CANVAS_W - BALL_SIZE;
     ball.vx = -Math.abs(ball.vx);
+    playSound("bounce");
   }
 
   if (ball.y < 0) {
     ball.y = 0;
     ball.vy = Math.abs(ball.vy);
+    playSound("bounce");
   }
 }
 
@@ -156,9 +203,10 @@ function bounceOffPaddle() {
   const offset = clamp((ballCenter - paddleCenter) / (PADDLE_W / 2), -1, 1);
   const angle = offset * MAX_BOUNCE_ANGLE;
 
-  ball.vx = BALL_SPEED * Math.sin(angle);
-  ball.vy = -BALL_SPEED * Math.cos(angle); // siempre hacia arriba
+  ball.vx = ball.speed * Math.sin(angle);
+  ball.vy = -ball.speed * Math.cos(angle); // siempre hacia arriba
   ball.y = PADDLE_Y - BALL_SIZE;
+  playSound("bounce");
 }
 
 // Ladrillos
@@ -202,8 +250,20 @@ function hitBrick() {
     brick.alive = false;
     state.explosions.push({ x: brick.x, y: brick.y, color: brick.color, elapsed: 0 });
     state.score += BRICK_POINTS;
+    playSound("break");
+    accelerateBall();
     return;
   }
+}
+
+// Sube la velocidad tras romper un ladrillo; reescala (vx, vy) sin cambiar la dirección.
+function accelerateBall() {
+  const ball = state.ball;
+  const newSpeed = Math.min(ball.speed + BRICK_SPEED_STEP * state.level, MAX_BALL_SPEED);
+  const scale = newSpeed / ball.speed;
+  ball.vx *= scale;
+  ball.vy *= scale;
+  ball.speed = newSpeed;
 }
 
 function updateBall(dt) {
@@ -220,7 +280,7 @@ function updateBall(dt) {
   bounceOffWalls();
   hitBrick();
   if (state.bricks.every((brick) => !brick.alive)) {
-    state.status = "win";
+    state.status = state.level < MAX_LEVEL ? "levelclear" : "win";
     return;
   }
   bounceOffPaddle();
@@ -228,6 +288,7 @@ function updateBall(dt) {
   // Bola perdida por abajo: resta una vida.
   if (ball.y > CANVAS_H) {
     state.lives -= 1;
+    ball.speed = levelBaseSpeed();
     if (state.lives <= 0) {
       state.status = "gameover";
     } else {
@@ -272,7 +333,8 @@ function render() {
   renderHud();
 
   if (state.status === "gameover") renderMessage("Game Over — Pulsa Espacio");
-  else if (state.status === "win") renderMessage("¡Victoria! — Pulsa Espacio");
+  else if (state.status === "levelclear") renderMessage("Nivel " + state.level + " superado — Pulsa Espacio");
+  else if (state.status === "win") renderMessage("¡Victoria! Puntos: " + state.score + " — Pulsa Espacio");
 }
 
 function renderHud() {
@@ -282,6 +344,15 @@ function renderHud() {
 
   ctx.textAlign = "left";
   ctx.fillText("Score: " + state.score, 16, 30);
+
+  ctx.textAlign = "center";
+  ctx.fillText("Nivel " + state.level + "/" + MAX_LEVEL, CANVAS_W / 2, 30);
+  ctx.textAlign = "left";
+
+  if (state.muted) {
+    ctx.font = "14px sans-serif";
+    ctx.fillText("Mute", 16, 50);
+  }
 
   // Vidas: una bola por vida, alineadas a la derecha.
   const LIFE_ICON = 16;
